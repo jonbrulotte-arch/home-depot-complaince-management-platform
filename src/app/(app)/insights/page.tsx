@@ -11,6 +11,10 @@ import { InsightFilters } from "./insight-filters";
 import { loadCancellations } from "@/lib/cancellations-data";
 import { cancelFrame, filterCancellations } from "@/lib/cancellations";
 import { CancellationsTab } from "./cancellations-tab";
+import { IssuesPdfButton } from "./issues-pdf-button";
+import { prisma } from "@/lib/prisma";
+import { fiscalMonthOf } from "@/lib/insights-data";
+import { NO_PROGRAM_KEY } from "@/lib/insights-issues-report";
 import { DisputesTab, IssuesTab, LocationsTab, OverviewTab, ProgramsTab, TeamsTab, TimeTab, type Access } from "./sections";
 
 type CancelParams = { source?: string; team?: string; dc?: string; sku?: string; scope?: string; dispute?: string; vendor?: string; reason?: string; q?: string };
@@ -77,7 +81,22 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
       ) : tab === "teams" ? (
         <TeamsTab data={data} />
       ) : tab === "issues" ? (
-        <IssuesTab data={data} access={access} />
+        await (async () => {
+          // Issues per program in the time frame, for the PDF export's choices (whatever the page's program)
+          const logged = await prisma.issue.findMany({ select: { issueDate: true, program: { select: { code: true } } } });
+          const inFrame = logged.filter((i) => data.frame.months.includes(fiscalMonthOf(i.issueDate)));
+          const per = (code: string | null) => inFrame.filter((i) => (i.program?.code ?? null) === code).length;
+          const choices = [...data.programs.map((p) => ({ code: p.code, name: p.name, issues: per(p.code) })), ...(per(null) ? [{ code: NO_PROGRAM_KEY, name: "No program", issues: per(null) }] : [])];
+          const frameQuery = new URLSearchParams(Object.entries({ range: data.frame.key, from: data.frame.key === "custom" ? String(data.frame.from) : "", to: data.frame.key === "custom" ? String(data.frame.to) : "" }).filter(([, v]) => v)).toString();
+          return (
+            <div className="space-y-4">
+              <div className="flex justify-end">
+                <IssuesPdfButton programs={choices} frameQuery={frameQuery} frameLabel={data.frame.key === "all" ? "All time" : data.frame.label} current={data.programCode ?? null} />
+              </div>
+              <IssuesTab data={data} access={access} />
+            </div>
+          );
+        })()
       ) : tab === "disputes" ? (
         <DisputesTab data={data} />
       ) : tab === "cancellations" ? (
