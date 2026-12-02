@@ -37,6 +37,18 @@ export async function issuesReportPdf(
       { width },
     );
 
+  // The disclaimer: these are estimates until THD's compliance data for the period is in
+  const disclaimer =
+    "Pre-compliance review estimates. The expected fines in this report are our own estimates, made before The Home Depot's compliance review. The real financial impact will be known once The Home Depot supplies its compliance data for the relevant period; until then, assessed amounts cover only what THD has reported so far.";
+  doc.moveDown(0.6);
+  const boxTop = doc.y;
+  const textH = doc.font("Helvetica").fontSize(9).heightOfString(`Disclaimer: ${disclaimer}`, { width: width - 24 });
+  doc.roundedRect(MARGIN, boxTop, width, textH + 16, 4).fillAndStroke("#FFFBEB", "#FCD34D");
+  doc.font("Helvetica-Bold").fontSize(9).fillColor(C.amber).text("Disclaimer: ", MARGIN + 12, boxTop + 8, { width: width - 24, continued: true });
+  doc.font("Helvetica").fillColor("#78350F").text(disclaimer);
+  doc.x = MARGIN;
+  doc.y = boxTop + textH + 22;
+
   // Several programs: compare them first, then a section each
   if (sections.length > 1) {
     heading("Programs compared", context.timeFrame);
