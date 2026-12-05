@@ -11,8 +11,20 @@ const credentialsSchema = z.object({
   password: z.string().min(1),
 });
 
+/**
+ * Browsers share cookies between every port of a host, so the other platforms on this server
+ * (each signing its own sessions) would overwrite Auth.js's default `authjs.*` cookies and sign
+ * people out here. This platform's cookies carry their own prefix (`AUTH_COOKIE_PREFIX`).
+ */
+const cookiePrefix = (process.env.AUTH_COOKIE_PREFIX ?? "").trim().replace(/[^A-Za-z0-9_-]/g, "") || "thd-compliance";
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
+  cookies: {
+    sessionToken: { name: `${cookiePrefix}.session-token` },
+    callbackUrl: { name: `${cookiePrefix}.callback-url` },
+    csrfToken: { name: `${cookiePrefix}.csrf-token` },
+  },
   pages: { signIn: "/login" },
   providers: [
     Credentials({

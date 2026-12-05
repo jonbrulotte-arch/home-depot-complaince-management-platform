@@ -485,7 +485,7 @@ All route handlers check the session and then a permission (`requireApiPermissio
 
 ### 9.1 Authentication
 
-NextAuth v5 credentials provider: email and password checked against a bcrypt hash; inactive users cannot sign in; `lastLoginAt` is recorded. Sessions are signed JWTs (`AUTH_SECRET`) carrying the user id and role name.
+NextAuth v5 credentials provider: email and password checked against a bcrypt hash; inactive users cannot sign in; `lastLoginAt` is recorded. Sessions are signed JWTs (`AUTH_SECRET`) carrying the user id and role name. The session, CSRF and callback cookies are named `<AUTH_COOKIE_PREFIX>.session-token` etc. (default `thd-compliance`) rather than Auth.js's `authjs.*`: browsers share cookies across every port of a host, so other apps on the same server would otherwise overwrite them and sign people out.
 
 - **Account settings** (`/account`, every signed-in user): change one's own name and time zone (`PATCH /api/account`) and password (`POST /api/account/password`, which requires the current password; a wrong one is logged). Passwords are at least `PASSWORD_MIN` (8) characters, bcrypt cost 12.
 - **Invitations** (`src/lib/invites.ts`): Admin › Users › Invite user creates a `UserInvite` with a 256-bit random token; only its sha256 is stored, so a database copy or backup can't accept an invitation. The link `/invite/<token>` (no sign-in, `noindex`) works once and for `INVITE_DAYS` (7) days; accepting claims the invitation and creates the user in one transaction (a link can't create two accounts) and signs them in. A new invitation for the same address, a resend (which issues a new token) or a revoke stops the old link. If someone with the address already has an account, the invitation is refused.
@@ -590,6 +590,7 @@ Migrations are generated with `prisma migrate diff` and reviewed by hand; data c
 | `DATABASE_URL` | `.env` | PostgreSQL connection |
 | `AUTH_SECRET` | `.env` | Signs session JWTs |
 | `AUTH_TRUST_HOST` | `.env` | Required when self-hosted |
+| `AUTH_COOKIE_PREFIX` | `.env` (optional) | Sign-in cookie names (default `thd-compliance`); unique per app on the server |
 | `SEED_ADMIN_*` | `.env` | First admin, created by the seed |
 | `BACKUP_DIR` | `.env` | Backup folder (default `./backups`) |
 | `MS_GRAPH_TENANT_ID`, `MS_GRAPH_CLIENT_ID`, `MS_GRAPH_CLIENT_SECRET`, `MS_GRAPH_SENDER` | `.env` | Email through Microsoft Graph (Azure AD app registration with Mail.Send application permission) |
