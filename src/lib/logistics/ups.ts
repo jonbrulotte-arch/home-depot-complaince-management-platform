@@ -78,22 +78,22 @@ async function upsNumbers(): Promise<string[]> {
 }
 
 /**
- * Asks UPS about the numbers not delivered yet and not checked in the last hour (all of them with
- * `force`), oldest check first, at most UPS_BATCH per run.
+ * Asks UPS about the numbers not delivered yet and not checked in the last hour (`recheckMinutes`;
+ * all of them with `force`), oldest check first, at most UPS_BATCH (`limit`) per run.
  */
-export async function refreshUpsTracking(opts: { force?: boolean; numbers?: string[] } = {}) {
+export async function refreshUpsTracking(opts: { force?: boolean; numbers?: string[]; recheckMinutes?: number; limit?: number } = {}) {
   const cfg = await upsConfig();
   if (!cfg) throw new Error("UPS tracking isn't set up (Admin › Settings › UPS tracking)");
   const all = opts.numbers ?? (await upsNumbers());
   const known = new Map((await prisma.parcelTracking.findMany({ where: { trackingNumber: { in: all } } })).map((p) => [p.trackingNumber, p]));
-  const stale = Date.now() - UPS_RECHECK_MINUTES * 60_000;
+  const stale = Date.now() - (opts.recheckMinutes ?? UPS_RECHECK_MINUTES) * 60_000;
   const candidates = all
     .filter((n) => {
       const p = known.get(n);
       return opts.force || opts.numbers || !p || (!p.delivered && (!p.checkedAt || p.checkedAt.getTime() < stale));
     })
     .sort((a, b) => (known.get(a)?.checkedAt?.getTime() ?? 0) - (known.get(b)?.checkedAt?.getTime() ?? 0));
-  const due = candidates.slice(0, UPS_BATCH);
+  const due = candidates.slice(0, opts.limit ?? UPS_BATCH);
   let checked = 0;
   let errors = 0;
   for (const n of due) {

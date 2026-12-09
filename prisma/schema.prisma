@@ -695,6 +695,14 @@ model SiteSettings {
   upsClientSecret      String?
   /// Use UPS's test environment (wwwcie.ups.com) instead of production
   upsTestMode          Boolean     @default(false)
+  /// Scheduled UPS tracking refresh: every this many minutes (Admin › Settings); 0 = off
+  upsRefreshMinutes    Int         @default(0)
+  /// When the next scheduled refresh is due; claimed atomically so only one server process runs it
+  upsRefreshNextAt     DateTime?
+  /// The last scheduled refresh: when it ran, whether it worked, and its result or error
+  upsRefreshLastAt     DateTime?
+  upsRefreshLastOk     Boolean?
+  upsRefreshLastMsg    String?
   updatedAt            DateTime    @updatedAt
   updatedById          String?
 }

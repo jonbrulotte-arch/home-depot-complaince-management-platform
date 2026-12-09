@@ -645,12 +645,15 @@ export function ParcelsTab({
   l,
   upsReady,
   canManage,
+  schedule,
   tz,
   filters,
 }: {
   l: LoadedLogistics;
   upsReady: boolean;
   canManage: boolean;
+  /** The scheduled refresh (Admin › Settings › UPS tracking); null when off */
+  schedule: { label: string; last: string | null; failed: boolean } | null;
   tz: string;
   filters: ParcelFilters;
 }) {
@@ -664,7 +667,9 @@ export function ParcelsTab({
         title={`${n(rows.length)} UPS parcel(s)${rows.length !== all.length ? ` of ${n(all.length)}` : ""}`}
         description={
           upsReady
-            ? "Status from the UPS tracking API. Numbers are rechecked when refreshed, until delivered."
+            ? `Status from the UPS tracking API. Numbers are rechecked until delivered: ${
+                schedule ? `automatically ${schedule.label}${schedule.last ? ` (last ${schedule.failed ? "attempt failed" : "run"} ${schedule.last})` : ""}, and` : ""
+              } when refreshed by hand.`
             : "UPS tracking isn't set up yet (an administrator adds the UPS credentials under Admin › Settings); the numbers link to ups.com."
         }
         action={upsReady && canManage ? <UpsRefreshButton /> : undefined}

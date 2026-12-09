@@ -76,7 +76,7 @@ export default async function LogisticsPage({
       select: { importedAt: true },
     }),
     wmsReportUrl(),
-    prisma.siteSettings.findUnique({ where: { id: "site" }, select: { wmsSyncMinutes: true } }),
+    prisma.siteSettings.findUnique({ where: { id: "site" }, select: { wmsSyncMinutes: true, upsRefreshMinutes: true, upsRefreshLastAt: true, upsRefreshLastOk: true } }),
   ]);
   // The selection toolbar: export for everyone here; Send Email (to the teams with addresses) needs logistics.manage
   const sel = { canEmail: canManage, teams: canManage ? await emailTeams() : [], sender: user.name };
@@ -167,6 +167,11 @@ export default async function LogisticsPage({
           l={l}
           upsReady={await upsConfigured()}
           canManage={canManage}
+          schedule={
+            schedule?.upsRefreshMinutes
+              ? { label: syncFrequencyLabel(schedule.upsRefreshMinutes).toLowerCase(), last: schedule.upsRefreshLastAt ? formatDateTime(schedule.upsRefreshLastAt, tz) : null, failed: schedule.upsRefreshLastOk === false }
+              : null
+          }
           tz={tz}
           filters={{ q: sp.q, state: sp.state, ch: sp.ch, wh: sp.wh, range: sp.range, from: sp.from, to: sp.to, sort: sp.sort }}
         />

@@ -4,7 +4,7 @@ import { fetchWmsReport } from "./import";
 import { followingSyncAt, syncSummary } from "./sync-schedule";
 
 // The scheduled WMS sync (Admin › Settings › WMS report link › Sync schedule). The server checks every
-// minute (src/instrumentation.ts → startWmsScheduler); a run is claimed with one conditional UPDATE, so
+// minute (src/instrumentation.ts → startScheduler in scheduler.ts); a run is claimed with one conditional UPDATE, so
 // only one process runs it however many are up, and a run that fails waits for the next interval.
 
 /** Claims the scheduled sync when it is due: its frequency when this caller should run it now, else null */
@@ -32,28 +32,4 @@ export async function runScheduledWmsSync(now = new Date()): Promise<{ ran: bool
     await audit(null, "logistics.fetchWmsScheduledFailed", "SiteSettings", "site", { error: message });
     return { ran: true, ok: false, message };
   }
-}
-
-const TICK_MS = 60_000;
-const g = globalThis as unknown as { wmsScheduler?: ReturnType<typeof setInterval> };
-
-/** Starts the once-a-minute check in this server process (once, however often it is called) */
-export function startWmsScheduler() {
-  if (g.wmsScheduler) return;
-  let running = false;
-  const tick = async () => {
-    if (running) return;
-    running = true;
-    try {
-      const r = await runScheduledWmsSync();
-      if (r.ran) console.log(`[wms-sync] ${r.ok ? r.message : `failed: ${r.message}`}`);
-    } catch (e) {
-      console.error("[wms-sync] check failed:", e instanceof Error ? e.message : e);
-    } finally {
-      running = false;
-    }
-  };
-  g.wmsScheduler = setInterval(() => void tick(), TICK_MS);
-  g.wmsScheduler.unref?.();
-  setTimeout(() => void tick(), 15_000).unref?.();
 }

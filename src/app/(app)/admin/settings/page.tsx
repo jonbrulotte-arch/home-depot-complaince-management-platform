@@ -14,7 +14,7 @@ import { getTimeZone } from "@/lib/time-zone-server";
 
 export default async function SettingsPage() {
   await requirePagePermission("admin.settings");
-  const s = await prisma.siteSettings.findUnique({ where: { id: "site" }, select: { brandingEnabled: true, siteName: true, logoContentType: true, updatedAt: true, reportPeriodBasis: true, publicDashboardToken: true, wmsReportUrl: true, wmsSyncMinutes: true, wmsSyncNextAt: true, wmsSyncLastAt: true, wmsSyncLastOk: true, wmsSyncLastMessage: true, upsClientId: true, upsClientSecret: true, upsTestMode: true } });
+  const s = await prisma.siteSettings.findUnique({ where: { id: "site" }, select: { brandingEnabled: true, siteName: true, logoContentType: true, updatedAt: true, reportPeriodBasis: true, publicDashboardToken: true, wmsReportUrl: true, wmsSyncMinutes: true, wmsSyncNextAt: true, wmsSyncLastAt: true, wmsSyncLastOk: true, wmsSyncLastMessage: true, upsClientId: true, upsClientSecret: true, upsTestMode: true, upsRefreshMinutes: true, upsRefreshNextAt: true, upsRefreshLastAt: true, upsRefreshLastOk: true, upsRefreshLastMsg: true } });
   const mail = mailConfig();
   const tz = await getTimeZone();
   const [sops, roles, warehouses, channels] = await Promise.all([
@@ -39,7 +39,14 @@ export default async function SettingsPage() {
       />
       <WarehouseSettings warehouses={warehouses} />
       <ChannelSettings channels={channels} />
-      <UpsSettings initial={{ clientId: s?.upsClientId ?? null, hasSecret: Boolean(s?.upsClientSecret), testMode: s?.upsTestMode ?? false }} />
+      <UpsSettings
+        initial={{ clientId: s?.upsClientId ?? null, hasSecret: Boolean(s?.upsClientSecret), testMode: s?.upsTestMode ?? false }}
+        schedule={{
+          minutes: s?.upsRefreshMinutes ?? 0,
+          nextAt: s?.upsRefreshMinutes && s.upsRefreshNextAt ? formatDateTime(s.upsRefreshNextAt, tz) : null,
+          last: s?.upsRefreshLastAt ? { at: formatDateTime(s.upsRefreshLastAt, tz), ok: s.upsRefreshLastOk !== false, message: s.upsRefreshLastMsg ?? "" } : null,
+        }}
+      />
       <SopSettings sops={sops.map((x) => ({ ...x, updatedAt: x.updatedAt.toISOString() }))} roles={roles} />
       <EmailSettings configured={Boolean(mail.config)} sender={mail.config?.sender ?? (process.env.MS_GRAPH_SENDER?.trim() || null)} missing={mail.missing} />
       <BrandingSettings
