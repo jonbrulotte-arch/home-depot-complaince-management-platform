@@ -79,7 +79,7 @@ export default async function LogisticsPage({
     prisma.siteSettings.findUnique({ where: { id: "site" }, select: { wmsSyncMinutes: true, upsRefreshMinutes: true, upsRefreshLastAt: true, upsRefreshLastOk: true } }),
   ]);
   // The selection toolbar: export for everyone here; Send Email (to the teams with addresses) needs logistics.manage
-  const sel = { canEmail: canManage, teams: canManage ? await emailTeams() : [], sender: user.name };
+  const sel = { canEmail: canManage, canLogIssue: user.permissions.has("issues.manage"), teams: canManage ? await emailTeams() : [], sender: user.name };
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">

@@ -283,3 +283,30 @@ export function lineItem(l: {
   const primary = l.vendorSku ? `SKU ${l.vendorSku}` : l.sku ? `THD SKU ${l.sku}` : l.omsId ? `OMS ${l.omsId}` : l.customerOrder ? `Order ${l.customerOrder}` : l.docTraceId ? `Doc ${l.docTraceId}` : "—";
   return { primary, secondary: parts.length ? parts.join(" · ") : null, qty: ordered !== null ? `ordered ${ordered}${received !== null ? `, received ${received}` : ""}` : null };
 }
+
+/**
+ * The new-issue link for POs picked elsewhere (Logistics › POs): `po` lists the numbers, `poDate` the
+ * create dates in the same order (blank where unknown). One PO keeps the plain `?po=…&poDate=…` form.
+ */
+export function newIssueHref(pos: { poNumber: string; poCreateDate?: string | null }[]): string {
+  const list = pos.slice(0, MAX_ISSUE_POS);
+  const params = new URLSearchParams({ po: list.map((p) => p.poNumber).join(",") });
+  if (list.some((p) => p.poCreateDate)) params.set("poDate", list.map((p) => p.poCreateDate ?? "").join(","));
+  return `/issues/new?${params.toString()}`;
+}
+
+/** The POs a new-issue link starts with: valid numbers only, de-duplicated, each with its create date when given. */
+export function issuePosFromQuery(po: string | undefined, poDate: string | undefined): { poNumber: string; poCreateDate: string }[] {
+  if (!po) return [];
+  const dates = (poDate ?? "").split(",");
+  const seen = new Set<string>();
+  const out: { poNumber: string; poCreateDate: string }[] = [];
+  po.split(",").forEach((raw, i) => {
+    const poNumber = normalizePoNumber(raw);
+    if (!poNumber || seen.has(poNumber) || out.length >= MAX_ISSUE_POS) return;
+    seen.add(poNumber);
+    const d = (dates[i] ?? "").trim();
+    out.push({ poNumber, poCreateDate: /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : "" });
+  });
+  return out;
+}

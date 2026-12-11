@@ -1,11 +1,13 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { Download, FileText, Mail, X } from "lucide-react";
+import Link from "next/link";
+import { Download, FileText, Mail, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { EDI_ISSUE_TYPES, MAX_SELECTION, ediDraft, suggestedTypes, type SelectionKind } from "@/lib/logistics/edi";
 import { EmailComposer, type EmailTeam } from "@/components/email/email-composer";
+import { newIssueHref } from "@/lib/issues";
 
 // Selecting POs or shipments on the POs and Shipments tabs, exporting a report of them, and
 // emailing a team (Admin › Teams addresses) or anyone else about them with that report attached.
@@ -19,6 +21,8 @@ export interface SelectableItem {
   flagCodes: string[];
   /** The PO numbers it covers (a shipment's own POs) */
   poNumbers: string[];
+  /** A PO's create date (YYYY-MM-DD) when known, carried to a new issue for reused numbers */
+  poCreateDate?: string | null;
 }
 
 interface Ctx {
@@ -29,7 +33,7 @@ interface Ctx {
 const SelectionContext = createContext<Ctx | null>(null);
 
 /** Wraps a tab: the toolbar and the row checkboxes share the selection */
-export function SelectionProvider(props: { kind: SelectionKind; items: SelectableItem[]; canEmail: boolean; teams: EmailTeam[]; sender: string; today: string; children: ReactNode }) {
+export function SelectionProvider(props: { kind: SelectionKind; items: SelectableItem[]; canEmail: boolean; /** + Log an Issue for the ticked POs (issues.manage; POs tab) */ canLogIssue?: boolean; teams: EmailTeam[]; sender: string; today: string; children: ReactNode }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const toggle = (id: string) =>
     setSelected((s) => {
@@ -53,7 +57,7 @@ export function SelectBox({ id, label }: { id: string; label: string }) {
   return <input type="checkbox" className="h-4 w-4 rounded border-gray-300" aria-label={`Select ${label}`} checked={ctx.selected.has(id)} onChange={() => ctx.toggle(id)} />;
 }
 
-function Toolbar({ kind, items, canEmail, teams, sender, today, selected, setSelected }: Parameters<typeof SelectionProvider>[0] & { selected: Set<string>; setSelected: (s: Set<string>) => void }) {
+function Toolbar({ kind, items, canEmail, canLogIssue, teams, sender, today, selected, setSelected }: Parameters<typeof SelectionProvider>[0] & { selected: Set<string>; setSelected: (s: Set<string>) => void }) {
   const [emailing, setEmailing] = useState(false);
   const noun = kind === "po" ? "PO" : "shipment";
   const ids = items.filter((i) => selected.has(i.id)).map((i) => i.id);
@@ -69,7 +73,7 @@ function Toolbar({ kind, items, canEmail, teams, sender, today, selected, setSel
           onChange={() => setSelected(allShown ? new Set() : new Set(items.slice(0, MAX_SELECTION).map((i) => i.id)))}
           aria-label={`Select every ${noun} shown`}
         />
-        {ids.length ? `${ids.length} ${noun}${ids.length > 1 ? "s" : ""} selected` : `Select ${noun}s to export or email`}
+        {ids.length ? `${ids.length} ${noun}${ids.length > 1 ? "s" : ""} selected` : `Select ${noun}s to export${canEmail ? " or email" : ""}${canLogIssue && kind === "po" ? ", or to log an issue" : ""}`}
       </label>
       {ids.length > 0 && (
         <>
@@ -85,6 +89,14 @@ function Toolbar({ kind, items, canEmail, teams, sender, today, selected, setSel
               Export report (Excel)
             </a>
           </Button>
+          {canLogIssue && kind === "po" && (
+            <Button asChild size="sm" variant="outline">
+              <Link href={newIssueHref(items.filter((i) => selected.has(i.id)).map((i) => ({ poNumber: i.id, poCreateDate: i.poCreateDate })))}>
+                <Plus className="h-4 w-4 mr-1.5" />
+                Log an Issue
+              </Link>
+            </Button>
+          )}
           {canEmail && (
             <Button size="sm" onClick={() => setEmailing(true)}>
               <Mail className="h-4 w-4 mr-1.5" />

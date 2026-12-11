@@ -298,6 +298,8 @@ export function OverviewTab({ l, range }: { l: LoadedLogistics; range: Pick<PoFi
 /** Who may send email, the teams with addresses and the sender's name (for the selection toolbar) */
 export interface SelectionSettings {
   canEmail: boolean;
+  /** + Log an Issue on the POs tab (issues.manage) */
+  canLogIssue: boolean;
   teams: EmailTeam[];
   sender: string;
 }
@@ -351,6 +353,7 @@ export function PosTab({
             line: poLine(p),
             flagCodes: p.flags.map((f) => f.code),
             poNumbers: [p.poNumber],
+            poCreateDate: p.createdAt ? p.createdAt.toISOString().slice(0, 10) : null,
           }))}
         today={l.today}
         {...sel}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanPos, issueData, issueInput, issueLabel, issueWhere, lineItem, normalizePoNumber, parsePoList, poNumberVariants, resolveIssuePo } from "@/lib/issues";
+import { cleanPos, issueData, issueInput, issueLabel, issuePosFromQuery, issueWhere, lineItem, MAX_ISSUE_POS, newIssueHref, normalizePoNumber, parsePoList, poNumberVariants, resolveIssuePo } from "@/lib/issues";
 
 const d = (s: string) => new Date(`${s}T00:00:00Z`);
 const base = {
@@ -131,5 +131,32 @@ describe("Link Resource", () => {
     expect(parseResourceLink({ label: "  Signed   BOL ", url: "example.com/bol.pdf" })).toEqual({ label: "Signed BOL", url: "https://example.com/bol.pdf" });
     expect(parseResourceLink({ label: "", url: "https://x.com" })).toEqual({ error: "Enter the link text" });
     expect(parseResourceLink({ label: "x", url: "ftp://x.com" })).toEqual({ error: "Enter a web address (https://…)" });
+  });
+});
+
+describe("New issue from selected POs", () => {
+  it("links every PO with its create date, and reads them back", () => {
+    const href = newIssueHref([
+      { poNumber: "1197910667", poCreateDate: "2026-10-02" },
+      { poNumber: "1184680657", poCreateDate: null },
+      { poNumber: "1188739269", poCreateDate: "2026-09-14" },
+    ]);
+    expect(href).toBe("/issues/new?po=1197910667%2C1184680657%2C1188739269&poDate=2026-10-02%2C%2C2026-09-14");
+    const q = new URL(href, "http://x").searchParams;
+    expect(issuePosFromQuery(q.get("po") ?? undefined, q.get("poDate") ?? undefined)).toEqual([
+      { poNumber: "1197910667", poCreateDate: "2026-10-02" },
+      { poNumber: "1184680657", poCreateDate: "" },
+      { poNumber: "1188739269", poCreateDate: "2026-09-14" },
+    ]);
+    expect(newIssueHref([{ poNumber: "1197910667" }])).toBe("/issues/new?po=1197910667");
+  });
+  it("keeps the single-PO link working and drops invalid numbers, repeats and bad dates", () => {
+    expect(issuePosFromQuery("1197910667", "2026-10-02")).toEqual([{ poNumber: "1197910667", poCreateDate: "2026-10-02" }]);
+    expect(issuePosFromQuery("1197910667,bad po!,1197910667, 1184680657", "nope")).toEqual([
+      { poNumber: "1197910667", poCreateDate: "" },
+      { poNumber: "1184680657", poCreateDate: "" },
+    ]);
+    expect(issuePosFromQuery(undefined, undefined)).toEqual([]);
+    expect(issuePosFromQuery(Array.from({ length: MAX_ISSUE_POS + 5 }, (_, i) => String(1000000 + i)).join(","), undefined)).toHaveLength(MAX_ISSUE_POS);
   });
 });

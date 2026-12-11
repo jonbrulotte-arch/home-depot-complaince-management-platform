@@ -323,7 +323,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       { h: "Log an issue" },
       {
         steps: [
-          "Open **Issue Log** and click **Log an issue** (or **Log an issue for this PO** on a PO record).",
+          "Open **Issue Log** and click **Log an issue** (or **Log an issue for this PO** on a PO record). To log one issue for several POs at once, tick them on **Logistics › POs** and click **+ Log an Issue**: the form opens with those POs filled in.",
           "Give it a **Title**, the **Date of the issue**, a **Category** and a **Severity**. Add any **HD Support tickets** you opened: type a number and press Enter or **Add**, or paste several at once (separated by commas, spaces or new lines). Remove one with its **×**.",
           "Add the **POs**: one per row, or paste a list (one per line, or separated by commas or spaces) and click **Add these POs**. Add a PO's create date only when THD has used that PO number more than once.",
           "Optionally give an **estimated maximum fine** (whole dollars): per PO in the **Est. fine** box beside each PO (**Same estimated fine for every PO** › **Apply to all** fills them all, for example $100 each for invalid TMS Shipment IDs), or as one figure for the whole issue. When any PO has an estimate, the issue's estimated maximum fine is their total.",
@@ -445,12 +445,13 @@ export const HELP_TOPICS: HelpTopic[] = [
           "A shipment TMS books with **RG** whose POs the WMS shipped with UPS numbers (1Z…) is UPS: it shows as **UPSN** (hover it to see that TMS had RG) and links to UPS tracking. UPS numbers (1Z…) link to ups.com. When UPS tracking is set up (an administrator adds the UPS credentials under Admin › Settings › UPS tracking), the **UPS parcels** tab shows UPS's latest status, last activity and delivery date; **Refresh UPS tracking** asks UPS again. When an administrator sets a **Refresh schedule** (Admin › Settings › UPS tracking), the server also refreshes it by itself (every 15 minutes to once a day): every UPS number not delivered yet is asked about again, and the tab's description says how often it refreshes and when it last ran.",
         ],
       },
-      { h: "Export a report or send an email" },
+      { h: "Export a report, send an email or log an issue" },
       {
         list: [
           "On the **POs** or **Shipments** tab, tick the POs or shipments you want (the box above the list ticks every one shown). The bar above the list shows how many are selected.",
           "**Export report (PDF)** downloads a report of them: a summary table, then each one with its shipments, tracking and flags explained. **Export report (Excel)** downloads the same POs (for shipments, the POs on them) with their shipments and WMS lines.",
           "**Send Email** (needs Logistics manage) opens an email about them. Pick the **Team** to send it to (the teams an administrator has given addresses under Admin › Teams; the one you picked last is chosen for you), and add other addresses in **To** and **Cc**, or pick **No team** and type the addresses for a one-off email. Tick what needs doing (the types matching the flags on what you selected are ticked for you): correct the TMS shipment ID, send or resend the ASN, correct the ship-to address, confirm the destination in Vendor PlanEx, cancel or close the PO, check the shipment status in TMS, or other. The subject and message are drafted from your choices and list every PO; edit them as you like (**Start the message again from the issue types** redrafts them). The PDF report is attached.",
+          "**+ Log an Issue** (on the **POs** tab, needs Issue Log manage) opens a new Issue Log issue with every PO you ticked already listed, each with its create date when THD's data has it. Fill in the rest of the form (title, category, severity, what happened, estimated fines) and save it.",
           "**Send email** sends it from the platform's mailbox to the team's addresses and any you typed (listed under the attachment), with replies going to you and a copy kept in Sent Items. A note is added to each PO or shipment saying who it was sent to.",
         ],
       },

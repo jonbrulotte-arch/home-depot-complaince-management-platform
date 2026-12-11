@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requirePagePermission } from "@/lib/auth-guard";
-import { normalizePoNumber } from "@/lib/issues";
+import { issuePosFromQuery } from "@/lib/issues";
 import { IssueForm } from "../issue-form";
 import { getTeams } from "@/lib/teams";
 
@@ -10,9 +10,9 @@ export default async function NewIssuePage({ searchParams }: { searchParams: Pro
   await requirePagePermission("issues.manage");
   const sp = await searchParams;
   const programs = await prisma.program.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" }, select: { id: true, name: true } });
-  // Opened from a PO record: start with that PO (and its create date, for reused numbers)
-  const po = sp.po ? normalizePoNumber(sp.po) : null;
-  const poDate = sp.poDate && /^\d{4}-\d{2}-\d{2}$/.test(sp.poDate) ? sp.poDate : "";
+  // Opened from a PO record, the violation review or POs ticked in Logistics: start with those POs
+  // (and their create dates, for reused numbers)
+  const pos = issuePosFromQuery(sp.po, sp.poDate);
 
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-6">
@@ -43,7 +43,7 @@ export default async function NewIssuePage({ searchParams }: { searchParams: Pro
           resolution: "",
           followUpDate: "",
           estimatedFine: "",
-          pos: [{ poNumber: po ?? "", poCreateDate: po ? poDate : "", estimatedFine: "" }],
+          pos: pos.length ? pos.map((p) => ({ ...p, estimatedFine: "" })) : [{ poNumber: "", poCreateDate: "", estimatedFine: "" }],
         }}
       />
     </div>
