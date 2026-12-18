@@ -79,8 +79,8 @@ export async function logisticsWorkbook(l: LoadedLogistics, pos: PoView[], siteN
   sheet(
     wb,
     "WMS cartons",
-    [["Label (GS1-128)", 24], ["PO #", 13], ["Order", 16], ["Customer", 14], ["Tracking", 20], ["Second track", 16], ["Product", 10], ["Qty", 7], ["Shipped", 18], ["Ship-to #", 10], ["Ship-to name", 26], ["Address", 30], ["Address 2", 16], ["Address 3", 12], ["City", 16], ["State", 7], ["ZIP", 8]],
-    pos.flatMap((p) => p.cartons.map((c) => [c.label, c.poNumber, c.orderNum, c.customer, c.trackingNumber, c.secondTrack, c.product, c.quantity, formatUtcDateTime(c.shippedAt), c.shipTo ?? null, c.shipName ?? null, c.shipAddress1 ?? null, c.shipAddress2 ?? null, c.shipAddress3 ?? null, c.shipCity, c.shipState, c.shipZip])),
+    [["Label (GS1-128)", 24], ["PO #", 13], ["Order", 16], ["Customer", 14], ["Tracking", 20], ["Second track", 16], ["Product", 10], ["Qty", 7], ["Shipped", 18], ["Ship-to #", 10], ["Ship-to name", 26], ["Address", 30], ["Address 2", 16], ["Address 3", 12], ["City", 16], ["State", 7], ["ZIP", 8], ["WMS shipment ID", 18]],
+    pos.flatMap((p) => p.cartons.map((c) => [c.label, c.poNumber, c.orderNum, c.customer, c.trackingNumber, c.secondTrack, c.product, c.quantity, formatUtcDateTime(c.shippedAt), c.shipTo ?? null, c.shipName ?? null, c.shipAddress1 ?? null, c.shipAddress2 ?? null, c.shipAddress3 ?? null, c.shipCity, c.shipState, c.shipZip, c.wmsShipmentId ?? null])),
   );
   return Buffer.from(await wb.xlsx.writeBuffer());
 }

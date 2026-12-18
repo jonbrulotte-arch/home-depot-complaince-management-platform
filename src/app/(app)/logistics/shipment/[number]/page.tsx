@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { issuesForPoNumbers, type IssueSummary } from "@/lib/issues-data";
 import { loadLogistics, scacLink } from "@/lib/logistics/data";
 import { complianceForPos } from "@/lib/logistics/links";
-import { cartonRefs } from "@/lib/logistics/refs";
+import { refsOf } from "@/lib/logistics/refs";
 import { formatDate, formatUtcDateTime } from "@/lib/utils";
 import { StatTiles } from "@/components/analytics/stat-tiles";
 import { Badge } from "@/components/ui/badge";
@@ -37,8 +37,8 @@ export default async function LogisticsShipmentPage({ params }: { params: Promis
   const carrier = s.scac ? l.carrierBy.get(s.scac) : undefined;
   const ours = s.ourPos;
   // The TMS ID the WMS has for a carton (or the malformed one it typed)
-  const wmsId = (c: { trackingNumber: string | null; secondTrack: string | null }) => {
-    const r = cartonRefs(c.trackingNumber, c.secondTrack);
+  const wmsId = (c: { trackingNumber: string | null; secondTrack: string | null; wmsShipmentId?: string | null }) => {
+    const r = refsOf(c);
     return r.tms ?? r.suspectTms ?? null;
   };
   const byPo = s.cartons.filter((c) => wmsId(c) !== s.shipmentNumber).length;

@@ -7,7 +7,7 @@ import { issuesForPoNumbers, type IssueSummary } from "@/lib/issues-data";
 import { loadLogistics, scacLink } from "@/lib/logistics/data";
 import { complianceForPos } from "@/lib/logistics/links";
 import { upsConfigured } from "@/lib/logistics/ups";
-import { cartonRefs } from "@/lib/logistics/refs";
+import { refsOf } from "@/lib/logistics/refs";
 import { formatDate, formatDateTime, formatUtcDate, formatUtcDateTime } from "@/lib/utils";
 import { getTimeZone } from "@/lib/time-zone-server";
 import { StatTiles } from "@/components/analytics/stat-tiles";
@@ -136,7 +136,7 @@ export default async function LogisticsPoPage({ params }: { params: Promise<{ po
               empty="The WMS hasn't shipped this PO (or it's older than the reports imported)."
               cols={[
                 { header: "Label / order", cell: (c) => <span className="block text-xs"><span className="font-mono text-gray-900">{c.label}</span><span className="block text-gray-500">{c.orderNum}</span></span> },
-                { header: "Tracking", cell: (c) => { const r = cartonRefs(c.trackingNumber, c.secondTrack); return r.ups ? <UpsLink number={r.ups} /> : <span className="font-mono text-xs">{[c.trackingNumber, c.secondTrack !== c.trackingNumber ? c.secondTrack : null].filter(Boolean).join(" / ") || "—"}</span>; } },
+                { header: "Tracking", cell: (c) => { const r = refsOf(c); return r.ups ? <span className="block text-xs"><UpsLink number={r.ups} />{r.tms && <span className="block text-gray-500">TMS <span className="font-mono">{r.tms}</span> (WMS)</span>}</span> : <span className="font-mono text-xs">{[c.trackingNumber, c.secondTrack !== c.trackingNumber ? c.secondTrack : null].filter(Boolean).join(" / ") || "—"}</span>; } },
                 { header: "Product", cell: (c) => c.product ?? "—" },
                 { header: "Qty", cell: (c) => (c.quantity === null ? "—" : n(c.quantity)), align: "right" },
                 { header: "Shipped / ship-to", cell: (c) => <span className="block text-xs"><span className="block whitespace-nowrap text-gray-900">{formatUtcDateTime(c.shippedAt)}</span><span className="text-gray-500">{[c.shipTo ? `#${c.shipTo}` : null, c.shipCity, c.shipState, c.shipZip].filter(Boolean).join(", ") || "—"}</span></span> },

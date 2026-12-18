@@ -5,6 +5,9 @@
 // - a UPS number (1Z…);
 // - a carrier PRO number, with the TMS shipment ID in secondtrack;
 // - the WMS's own shipment number (SHP…) beside a UPS number.
+// Newer WMS reports add the WMS shipment ID (man_number / pickup_num): on UPS cartons it is THD's TMS
+// shipment ID (nine digits), on LTL cartons the WMS's own manifest number (zero-padded), so it gives a
+// carton its TMS ID only when the tracking columns carry none.
 
 export interface CartonRefs {
   tms: string | null;
@@ -18,7 +21,7 @@ export const isUps = (v: string) => /^1Z[0-9A-Z]{16}$/i.test(v);
 export const isTmsShipment = (v: string) => /^\d{9}$/.test(v);
 const nearTms = (v: string) => /^23\d{6}$|^23\d{8}$/.test(v);
 
-export function cartonRefs(trackingNumber: string | null, secondTrack: string | null): CartonRefs {
+export function cartonRefs(trackingNumber: string | null, secondTrack: string | null, wmsShipmentId?: string | null): CartonRefs {
   const out: CartonRefs = { tms: null, ups: null, pro: null, suspectTms: null };
   for (const raw of [trackingNumber, secondTrack]) {
     const v = raw?.trim().toUpperCase();
@@ -29,7 +32,14 @@ export function cartonRefs(trackingNumber: string | null, secondTrack: string | 
     else if (/^\d{6,15}$/.test(v)) out.pro ??= v;
   }
   if (out.pro && out.pro === out.tms) out.pro = null;
+  const shipmentId = wmsShipmentId?.trim();
+  if (!out.tms && shipmentId && isTmsShipment(shipmentId)) out.tms = shipmentId;
   return out;
+}
+
+/** A WMS carton's references, with its WMS shipment ID */
+export function refsOf(c: { trackingNumber: string | null; secondTrack: string | null; wmsShipmentId?: string | null }): CartonRefs {
+  return cartonRefs(c.trackingNumber, c.secondTrack, c.wmsShipmentId);
 }
 
 /** How a carrier moves freight; most LTL carriers also run truckloads */

@@ -209,6 +209,8 @@ export interface WmsRow {
   shipCity: string | null;
   shipState: string | null;
   shipZip: string | null;
+  /** man_number, else pickup_num (newer WMS reports; the same value): THD's TMS shipment ID on UPS cartons */
+  wmsShipmentId: string | null;
 }
 
 export interface ShipmentRow {
@@ -295,6 +297,7 @@ export function wmsRows(rows: string[][], headerIndex: number): Parsed<WmsRow> {
       shipCity: opt(pick(r, "shipcity")),
       shipState: opt(pick(r, "shipprov", "shipstate")),
       shipZip: opt(pick(r, "shipzip")),
+      wmsShipmentId: opt(pick(r, "mannumber", "pickupnum")),
     };
   });
   return {

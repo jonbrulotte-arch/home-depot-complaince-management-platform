@@ -1019,6 +1019,9 @@ model LogisticsImport {
 /// SSCC) and product; a mixed carton has a line per product
 model WmsCarton {
   id             String   @id @default(cuid())
+  /// The WMS shipment ID (man_number, else pickup_num; newer WMS reports): THD's TMS shipment ID on UPS
+  /// cartons, the WMS's own manifest number on LTL ones
+  wmsShipmentId  String?
   /// label|product
   lineKey        String   @unique
   label          String

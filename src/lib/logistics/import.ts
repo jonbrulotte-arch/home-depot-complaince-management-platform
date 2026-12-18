@@ -41,11 +41,14 @@ export async function importLogisticsFile(bytes: Uint8Array, fileName: string, u
     const data = (r: (typeof rows)[number]) => ({ ...r, importId: log.id });
     // A file without the ship-to columns (older WMS reports) leaves the ship-to already stored alone
     const hasShipTo = rows.some((r) => r.shipName || r.shipAddress1 || r.shipTo);
+    // Likewise a file without man_number / pickup_num leaves the WMS shipment ID already stored alone
+    const hasShipmentId = rows.some((r) => r.wmsShipmentId);
     const update = (r: (typeof rows)[number]) => {
       const d = data(r);
-      if (hasShipTo) return d;
+      if (hasShipTo && hasShipmentId) return d;
       const rest: Partial<typeof d> = { ...d };
-      for (const k of ["shipTo", "shipName", "shipAddress1", "shipAddress2", "shipAddress3"] as const) delete rest[k];
+      if (!hasShipTo) for (const k of ["shipTo", "shipName", "shipAddress1", "shipAddress2", "shipAddress3"] as const) delete rest[k];
+      if (!hasShipmentId) delete rest.wmsShipmentId;
       return rest;
     };
     await inChunks(

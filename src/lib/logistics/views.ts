@@ -1,7 +1,7 @@
 import { localDateOf } from "@/lib/logistics/parse";
 import { matchesWarehouse, warehouseRank, warehousesOf, type WarehouseInfo } from "@/lib/logistics/warehouses";
 import { channelsOf, matchesChannel, type ChannelInfo } from "@/lib/logistics/channels";
-import { cartonRefs } from "@/lib/logistics/refs";
+import { refsOf } from "@/lib/logistics/refs";
 import { addressLines, facilityIndex, facilityKey, poShipTo, type ShipTo } from "@/lib/logistics/ship-to";
 
 // Logistics views: every PO and TMS shipment with the WMS cartons, TMS records and UPS tracking
@@ -30,6 +30,8 @@ export interface Carton {
   shipCity: string | null;
   shipState: string | null;
   shipZip: string | null;
+  /** The WMS shipment ID (man_number): THD's TMS shipment ID on UPS cartons */
+  wmsShipmentId?: string | null;
 }
 
 export interface Shipment {
@@ -415,7 +417,7 @@ export interface LogisticsData {
 /** Every PO and shipment with its flags. `today` is the viewer's date (YYYY-MM-DD). */
 export function buildLogistics(input: LogisticsData, today: string) {
   // RG (routing guide) shipments whose POs went out with UPS numbers are UPS: show them as UPSN
-  const upsPos = new Set(input.cartons.filter((c) => cartonRefs(c.trackingNumber, c.secondTrack).ups).map((c) => c.poNumber));
+  const upsPos = new Set(input.cartons.filter((c) => refsOf(c).ups).map((c) => c.poNumber));
   const data: LogisticsData = {
     ...input,
     shipments: input.shipments.map((s) => (s.scac?.toUpperCase() === "RG" && s.poNumbers.some((po) => upsPos.has(po)) ? { ...s, scac: UPS_SCAC, tmsScac: s.scac } : s)),
@@ -435,7 +437,7 @@ export function buildLogistics(input: LogisticsData, today: string) {
   // the PO is on just one live shipment
   const shippedOn = new Map<string, string>();
   for (const c of data.cartons) {
-    const tmsId = cartonRefs(c.trackingNumber, c.secondTrack).tms;
+    const tmsId = refsOf(c).tms;
     const live = (shipmentsByPo.get(c.poNumber) ?? []).filter((s) => !isCanceled(s.status));
     const target = tmsId && shipmentsByNumber.has(tmsId) ? tmsId : live.length === 1 ? live[0].shipmentNumber : null;
     if (!target) continue;
@@ -471,7 +473,7 @@ export function buildLogistics(input: LogisticsData, today: string) {
     const cartons = (cartonsByPo.get(poNumber) ?? []).sort((a, b) => a.shippedAt.getTime() - b.shippedAt.getTime());
     const shipments = (shipmentsByPo.get(poNumber) ?? []).slice().sort((a, b) => (a.pickupAt?.getTime() ?? 0) - (b.pickupAt?.getTime() ?? 0));
     const live = shipments.filter((s) => !isCanceled(s.status));
-    const refs = cartons.map((c) => cartonRefs(c.trackingNumber, c.secondTrack));
+    const refs = cartons.map((c) => refsOf(c));
     const uniq = (xs: (string | null)[]) => [...new Set(xs.filter((x): x is string => Boolean(x)))];
     const wmsTms = uniq(refs.map((r) => r.tms));
     const ups = uniq(refs.map((r) => r.ups));
@@ -634,7 +636,7 @@ export function buildLogistics(input: LogisticsData, today: string) {
       // The cartons carrying this shipment's TMS ID, and those of its POs whose WMS TMS ID is missing,
       // malformed or a shipment that doesn't list the PO (a TMS ID mismatch): matched by PO instead
       const cartons = data.cartons.filter((c) => {
-        const r = cartonRefs(c.trackingNumber, c.secondTrack);
+        const r = refsOf(c);
         if (r.tms === s.shipmentNumber) return true;
         if (!s.poNumbers.includes(c.poNumber)) return false;
         // UPS cartons belong to a shipment that turned out to be UPS
@@ -671,8 +673,8 @@ export function buildLogistics(input: LogisticsData, today: string) {
         cartons,
         cartonCount: new Set(cartons.map((c) => c.label)).size,
         units: cartons.reduce((n, c) => n + (c.quantity ?? 0), 0),
-        pros: [...new Set(cartons.map((c) => cartonRefs(c.trackingNumber, c.secondTrack).pro).filter((x): x is string => Boolean(x)))],
-        ups: [...new Set(cartons.map((c) => cartonRefs(c.trackingNumber, c.secondTrack).ups).filter((x): x is string => Boolean(x)))],
+        pros: [...new Set(cartons.map((c) => refsOf(c).pro).filter((x): x is string => Boolean(x)))],
+        ups: [...new Set(cartons.map((c) => refsOf(c).ups).filter((x): x is string => Boolean(x)))],
         flags: (canceledByIssue ? flags.filter((f) => !TIMING_FLAGS.includes(f.code)) : flags).sort(bySeverity),
       };
     })
