@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { wmsRows } from "@/lib/logistics/parse";
+import { isIgnoredWmsPo, wmsRows } from "@/lib/logistics/parse";
 import { readLogisticsFile } from "@/lib/logistics/read";
 import { addressLines, facilityFromName, facilityIndex, facilityKey, genericName, poShipTo, shipToOf } from "@/lib/logistics/ship-to";
 import { buildLogistics, type Shipment } from "@/lib/logistics/views";
@@ -42,6 +42,23 @@ describe("WMS ship-to", () => {
     const row = ["S-ORD1015774S", "3-S-ORD1015774", "THD", "233606273", "233606273", "103503177", "41562", "24", "1196036832", "2026-11-18 08:47:00", "00000991981035031777", "5851", "The Home Depot", "2950 CENTERPOINT WAY", "", "", "JOLIET", "IL", "60436"];
     const parsed = wmsRows([header, row], 0);
     expect(parsed.rows[0]).toMatchObject({ shipTo: "5851", shipName: "The Home Depot", shipAddress1: "2950 CENTERPOINT WAY", shipAddress2: null, shipCity: "JOLIET", shipState: "IL", shipZip: "60436" });
+  });
+
+  it("leaves SEEDS orders out of the WMS lines completely, not even as skipped rows", () => {
+    const header = ["ORDER_NUM", "Product", "Quantity", "CustomerPONumber", "ShipDate", "GS128"];
+    const parsed = wmsRows(
+      [
+        header,
+        ["S-1", "41562", "24", "1196036832", "2026-11-18 08:47:00", "00000991981035031777"],
+        ["S-2", "41562", "1", "SEEDS-12182026-01", "2026-12-18 09:00:00", "00000991981035031778"],
+        ["S-3", "41562", "1", "seeds-12182026-02", "", ""],
+      ],
+      0,
+    );
+    expect(parsed.rows.map((r) => r.poNumber)).toEqual(["1196036832"]);
+    expect(parsed.skipped).toEqual([]);
+    expect(isIgnoredWmsPo("SEEDS-12182026-01")).toBe(true);
+    expect(isIgnoredWmsPo("1196036832")).toBe(false);
   });
 
   it("flags a PO the WMS shipped to a different Store/DC than TMS has", async () => {

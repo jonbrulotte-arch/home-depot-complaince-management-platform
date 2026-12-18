@@ -400,7 +400,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     anyOf: ["logistics.view"],
     blocks: [
       {
-        p: "**Logistics** joins three sources: the WMS **shipped lines** report (one line per carton and product, the last 60 days), and two exports from the TMS (Logistics Gateway): **Shipments** and **Purchase Orders**. Each PO then shows what the warehouse shipped, which TMS shipment and carrier it went on, the pickup and delivery dates, UPS tracking for parcel shipments, and anything that doesn't add up.",
+        p: "**Logistics** joins three sources: the WMS **shipped lines** report (one line per carton and product, the last 60 days; **SEEDS** orders, with a PO number containing SEEDS such as SEEDS-12182026-01, are left out completely), and two exports from the TMS (Logistics Gateway): **Shipments** and **Purchase Orders**. Each PO then shows what the warehouse shipped, which TMS shipment and carrier it went on, the pickup and delivery dates, UPS tracking for parcel shipments, and anything that doesn't add up.",
       },
       { h: "Importing" },
       {

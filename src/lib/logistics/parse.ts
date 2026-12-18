@@ -257,8 +257,16 @@ function collect<T>(records: Record<string, string>[], headerIndex: number, map:
   return out;
 }
 
+/**
+ * WMS orders that aren't THD purchase orders and are left out of Logistics completely: SEEDS orders
+ * (e.g. PO "SEEDS-12182026-01"), which only appear on the WMS shipped lines report.
+ */
+export const isIgnoredWmsPo = (po: string) => /seeds/i.test(po);
+
 export function wmsRows(rows: string[][], headerIndex: number): Parsed<WmsRow> {
-  return collect(rowsAsRecords(rows, headerIndex), headerIndex, (r) => {
+  // Ignored orders are dropped before counting, so they aren't imported, counted or listed as skipped rows
+  const records = rowsAsRecords(rows, headerIndex);
+  const kept = collect(records, headerIndex, (r) => {
     const po = pick(r, "customerponumber", "ponumber");
     const label = pick(r, "gs128", "sscc", "label", "totlabel");
     const shippedAt = parseWmsTime(pick(r, "shipdate", "shippeddate"));
@@ -289,6 +297,10 @@ export function wmsRows(rows: string[][], headerIndex: number): Parsed<WmsRow> {
       shipZip: opt(pick(r, "shipzip")),
     };
   });
+  return {
+    rows: kept.rows.filter((r) => !isIgnoredWmsPo(r.poNumber)),
+    skipped: kept.skipped.filter((s) => !isIgnoredWmsPo(pick(records[s.row - headerIndex - 2] ?? {}, "customerponumber", "ponumber"))),
+  };
 }
 
 export function shipmentRows(rows: string[][], headerIndex: number): Parsed<ShipmentRow> {
