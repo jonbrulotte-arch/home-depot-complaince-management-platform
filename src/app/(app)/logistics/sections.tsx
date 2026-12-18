@@ -670,9 +670,11 @@ export function ParcelsTab({
         title={`${n(rows.length)} UPS parcel(s)${rows.length !== all.length ? ` of ${n(all.length)}` : ""}`}
         description={
           upsReady
-            ? `Status from the UPS tracking API. Numbers are rechecked until delivered: ${
-                schedule ? `automatically ${schedule.label}${schedule.last ? ` (last ${schedule.failed ? "attempt failed" : "run"} ${schedule.last})` : ""}, and` : ""
-              } when refreshed by hand.`
+            ? schedule
+              ? `Status from the UPS tracking API. Numbers are rechecked until delivered: automatically ${schedule.label}${
+                  schedule.last ? ` (last ${schedule.failed ? "attempt failed" : "run"} ${schedule.last})` : ""
+                }, and when refreshed by hand.`
+              : "Status from the UPS tracking API. Numbers are rechecked until delivered, only when refreshed by hand: no automatic refresh is set (an administrator sets the Refresh schedule under Admin › Settings › UPS tracking)."
             : "UPS tracking isn't set up yet (an administrator adds the UPS credentials under Admin › Settings); the numbers link to ups.com."
         }
         action={upsReady && canManage ? <UpsRefreshButton /> : undefined}
